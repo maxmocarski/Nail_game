@@ -1,0 +1,3425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nail Game</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font: 16px/1.4 Arial, sans-serif;
+    color: #151515;
+    background: white;
+    margin: 0 auto;
+    padding: 20px;
+    max-width: 960px;
+}
+
+h1,h2,h3,p {
+    margin: 0 0 12px;
+}
+
+h1 { font-size: 1.3rem; }
+h2 { font-size: 1.2rem; }
+
+button,input {
+    font: inherit;
+    padding: 5px 10px;
+}
+
+button {
+    cursor: pointer;
+    touch-action: manipulation;
+    color: #161616;
+    background: #eee;
+    border: 1px solid #999;
+    border-radius: 2px;
+}
+
+button:hover:enabled {
+    background: #e0e0e0;
+}
+
+button:active:enabled,button.down,.selected {
+    background: #ddd;
+    box-shadow: inset 1px 1px 2px #999;
+}
+
+button:disabled {
+    color: #666;
+    border-color: #ccc;
+    background: #f6f6f6;
+    cursor: default;
+}
+
+header,.row,.actions,nav,.item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+header,.row,.item {
+    justify-content: space-between;
+}
+
+header {
+    border-bottom: 1px solid #888;
+    padding-bottom: 10px;
+    margin-bottom: 18px;
+}
+
+header h1 { margin: 0; }
+
+main {
+    display: grid;
+    gap: 20px;
+    grid-template-columns: 43fr 57fr;
+}
+
+section { min-width: 0; }
+
+fieldset {
+    margin: 0 0 16px;
+    padding: 12px;
+    min-width: 0;
+    border: 1px solid #aaa;
+}
+
+legend {
+    padding: 0 5px;
+    font-weight: bold;
+}
+
+#balance {
+    font-size: 1.8rem;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+#make {
+    font-size: 1.1rem;
+    padding: 9px 24px;
+    margin: 12px 0 8px;
+}
+
+#log {
+    font: .9rem/1.5 monospace;
+    height: 11rem;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.row { padding: 4px 0; }
+
+.actions,nav {
+    margin-bottom: 10px;
+}
+
+small,.muted {
+    display: block;
+    font-size: .9rem;
+    color: #555;
+}
+
+.item {
+    width: 100%;
+    text-align: left;
+    margin: 6px 0;
+    padding: 8px;
+    flex-wrap: nowrap;
+}
+
+.item span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.item .price {
+    text-align: right;
+    flex-shrink: 0;
+    max-width: 42%;
+    font-variant-numeric: tabular-nums;
+}
+
+#items {
+    max-height: 58vh;
+    overflow-y: auto;
+}
+
+.track {
+    background: #eee;
+    margin: 6px 0;
+    height: 6px;
+}
+
+#fill {
+    background: #555;
+    height: 100%;
+}
+
+dialog {
+    width: min(95%,560px);
+    border: 1px solid #444;
+    padding: 18px;
+    max-height: 90dvh;
+}
+
+dialog::backdrop {
+    background: #0004;
+}
+
+#content .row {
+    border-bottom: 1px solid #ddd;
+}
+
+#content p,#content h3,#content .actions {
+    margin-top: 12px;
+}
+
+input[type=range] { width: 100%; }
+input[type=number] { width: 145px; }
+
+.danger { color: #861010; }
+
+@media(max-width:720px) {
+    body { padding: 12px; }
+    main { display: block; }
+    #log { height: 5rem; }
+    #items { max-height: none; }
+    #balance { font-size: 1.5rem; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Nail Game</h1>
+
+    <nav style="margin:0">
+        <button id="stats">Stats</button>
+        <button id="sound">Sound on</button>
+        <button id="settings">Settings</button>
+    </nav>
+</header>
+
+<main>
+
+<section>
+    <fieldset>
+        <legend id="stage">Workshop</legend>
+
+        <div id="balance">
+            Nails: <span id="count">0</span>
+        </div>
+
+        <div class="row">
+            Nails per click
+            <b id="hit">1</b>
+        </div>
+
+        <div class="row">
+            Nails per second
+            <b id="rate">0</b>
+        </div>
+
+        <button id="make">Make Nail</button>
+        <button id="over" hidden></button>
+        <button id="town" hidden>Town</button>
+
+        <small>Click Make Nail or press Space.</small>
+    </fieldset>
+
+    <fieldset>
+        <legend>Activity log</legend>
+        <div id="log" tabindex="0"></div>
+    </fieldset>
+
+    <div class="row">
+        <span id="goal"></span>
+        <b id="progress"></b>
+    </div>
+
+    <div class="track">
+        <div id="fill"></div>
+    </div>
+
+    <small id="footnote"></small>
+</section>
+
+<section>
+    <fieldset>
+        <legend>Upgrades</legend>
+
+        <div class="row">
+            <div>
+                <button id="shop" class="selected">Shop</button>
+                <button id="owned">Owned</button>
+            </div>
+
+            <span id="total"></span>
+        </div>
+
+        <div id="items"></div>
+    </fieldset>
+</section>
+
+</main>
+
+<dialog id="panel" aria-labelledby="title">
+    <header>
+        <h2 id="title"></h2>
+        <button id="close">Close</button>
+    </header>
+
+    <nav id="sub"></nav>
+    <div id="content"></div>
+</dialog>
+
+<!-- UPGRADES, PROPERTIES AND TENANTS -->
+
+<script>
+
+const [catalog,buildings,plan,tenants,stages,tools] = [
+ [
+  {
+   "src": "forge",
+   "name": "Grip Tape",
+   "cost": 12,
+   "type": "add",
+   "stage": 0,
+   "val": 1,
+   "effect": "+1 base/click",
+   "maker": null,
+   "preview_at": 10
+  },
+  {
+   "src": "forge",
+   "name": "Spring Tapper",
+   "cost": 30,
+   "type": "auto",
+   "stage": 0,
+   "val": 1,
+   "effect": "+1 nails/sec",
+   "maker": null,
+   "preview_at": 32
+  },
+  {
+   "src": "forge",
+   "name": "Heavy Hammer",
+   "cost": 50,
+   "type": "add",
+   "stage": 0,
+   "val": 2,
+   "effect": "+2 base/click",
+   "maker": null,
+   "preview_at": 72
+  },
+  {
+   "src": "forge",
+   "name": "Steel Punch",
+   "cost": 85,
+   "type": "add",
+   "stage": 0,
+   "val": 1,
+   "effect": "+1 base/click",
+   "maker": null,
+   "preview_at": 140
+  },
+  {
+   "src": "forge",
+   "name": "Tighter Spring",
+   "cost": 125,
+   "type": "efficiency",
+   "stage": 0,
+   "val": 2,
+   "effect": "2x Spring Tapper",
+   "maker": "Spring Tapper",
+   "preview_at": 240
+  },
+  {
+   "src": "forge",
+   "name": "Double Strike",
+   "cost": 175,
+   "type": "mult",
+   "stage": 0,
+   "val": 2,
+   "effect": "2x clicks",
+   "maker": null,
+   "preview_at": 380
+  },
+  {
+   "src": "forge",
+   "name": "Dual Anvil",
+   "cost": 250,
+   "type": "mult",
+   "stage": 0,
+   "val": 2,
+   "effect": "2x clicks",
+   "maker": null,
+   "preview_at": 560
+  },
+  {
+   "src": "forge",
+   "name": "Wire Cutter",
+   "cost": 325,
+   "type": "auto",
+   "stage": 0,
+   "val": 3,
+   "effect": "+3 nails/sec",
+   "maker": null,
+   "preview_at": 820
+  },
+  {
+   "src": "forge",
+   "name": "Sharper Blades",
+   "cost": 450,
+   "type": "efficiency",
+   "stage": 0,
+   "val": 2,
+   "effect": "2x Wire Cutter",
+   "maker": "Wire Cutter",
+   "preview_at": 1150
+  },
+  {
+   "src": "forge",
+   "name": "Machine Oil",
+   "cost": 575,
+   "type": "efficiency",
+   "stage": 0,
+   "val": 2,
+   "effect": "2x all auto makers",
+   "maker": null,
+   "preview_at": 1600
+  },
+  {
+   "src": "forge",
+   "name": "Apprentice",
+   "cost": 725,
+   "type": "auto",
+   "stage": 0,
+   "val": 5,
+   "effect": "+5 nails/sec",
+   "maker": null,
+   "preview_at": 2150
+  },
+  {
+   "src": "forge",
+   "name": "Nail Guide",
+   "cost": 875,
+   "type": "add",
+   "stage": 0,
+   "val": 1,
+   "effect": "+1 base/click",
+   "maker": null,
+   "preview_at": 2850
+  },
+  {
+   "src": "forge",
+   "name": "Shop Training",
+   "cost": 1100,
+   "type": "efficiency",
+   "stage": 0,
+   "val": 2,
+   "effect": "2x Apprentice",
+   "maker": "Apprentice",
+   "preview_at": 3700
+  },
+  {
+   "src": "forge",
+   "name": "Return Spring",
+   "cost": 1350,
+   "type": "efficiency",
+   "stage": 0,
+   "val": 2,
+   "effect": "2x Spring Tapper",
+   "maker": "Spring Tapper",
+   "preview_at": 4700
+  },
+  {
+   "src": "forge",
+   "name": "Overdrive Valve",
+   "cost": 1500,
+   "type": "overdrive",
+   "stage": 0,
+   "val": 1,
+   "effect": "Unlock Overdrive",
+   "maker": null,
+   "preview_at": 5900
+  },
+  {
+   "src": "forge",
+   "name": "Weighted Handle",
+   "cost": 1800,
+   "type": "add",
+   "stage": 0,
+   "val": 2,
+   "effect": "+2 base/click",
+   "maker": null,
+   "preview_at": 7350
+  },
+  {
+   "src": "forge",
+   "name": "Twin Blades",
+   "cost": 2200,
+   "type": "efficiency",
+   "stage": 0,
+   "val": 2,
+   "effect": "2x Wire Cutter",
+   "maker": "Wire Cutter",
+   "preview_at": 9100
+  },
+  {
+   "src": "forge",
+   "name": "Twin Hammerheads",
+   "cost": 2700,
+   "type": "mult",
+   "stage": 0,
+   "val": 2,
+   "effect": "2x clicks",
+   "maker": null,
+   "preview_at": 11300
+  },
+  {
+   "src": "forge",
+   "name": "Belt Drive",
+   "cost": 3300,
+   "type": "efficiency",
+   "stage": 0,
+   "val": 2,
+   "effect": "2x all auto makers",
+   "maker": null,
+   "preview_at": 14000
+  },
+  {
+   "src": "forge",
+   "name": "Blast Furnace",
+   "cost": 3800,
+   "type": "mult",
+   "stage": 0,
+   "val": 3,
+   "effect": "3x clicks",
+   "maker": null,
+   "preview_at": 17200
+  },
+  {
+   "src": "forge",
+   "name": "Hardened Dies",
+   "cost": 4200,
+   "type": "add",
+   "stage": 0,
+   "val": 2,
+   "effect": "+2 base/click",
+   "maker": null,
+   "preview_at": 21000
+  },
+  {
+   "src": "forge",
+   "name": "Master Class",
+   "cost": 4800,
+   "type": "efficiency",
+   "stage": 0,
+   "val": 2,
+   "effect": "2x Apprentice",
+   "maker": "Apprentice",
+   "preview_at": 25200
+  },
+  {
+   "src": "forge",
+   "name": "Ten-Head Tapper",
+   "cost": 6100,
+   "type": "efficiency",
+   "stage": 0,
+   "val": 10,
+   "effect": "10x Spring Tapper",
+   "maker": "Spring Tapper",
+   "preview_at": 30000
+  },
+  {
+   "src": "forge",
+   "name": "Forged Steel Grip",
+   "cost": 7650,
+   "type": "add",
+   "stage": 0,
+   "val": 2,
+   "effect": "+2 base/click",
+   "maker": null,
+   "preview_at": 36000
+  },
+  {
+   "src": "forge",
+   "name": "Ten-Wire Feed",
+   "cost": 9300,
+   "type": "efficiency",
+   "stage": 0,
+   "val": 10,
+   "effect": "10x Wire Cutter",
+   "maker": "Wire Cutter",
+   "preview_at": 43500
+  },
+  {
+   "src": "forge",
+   "name": "Land Deed License",
+   "cost": 10500,
+   "type": "market",
+   "stage": 0,
+   "val": 1,
+   "effect": "Includes a starter shack",
+   "maker": null,
+   "preview_at": 52500
+  },
+  {
+   "src": "forge",
+   "name": "Neighboring Deed",
+   "cost": 12500,
+   "type": "deed",
+   "stage": 1,
+   "val": 2,
+   "effect": "1 → 2 lots",
+   "maker": null,
+   "preview_at": 110000
+  },
+  {
+   "src": "forge",
+   "name": "Steam Press",
+   "cost": 25500,
+   "type": "auto",
+   "stage": 1,
+   "val": 150,
+   "effect": "+150 nails/sec",
+   "maker": null,
+   "preview_at": 245000
+  },
+  {
+   "src": "forge",
+   "name": "Nail Factory Permit",
+   "cost": 35000,
+   "type": "permit",
+   "stage": 1,
+   "val": 1,
+   "effect": "Build Nail Factory",
+   "maker": null,
+   "preview_at": 485000,
+   "building": "Nail Factory",
+   "requires": null
+  },
+  {
+   "src": "forge",
+   "name": "Block Deed",
+   "cost": 60000,
+   "type": "deed",
+   "stage": 1,
+   "val": 4,
+   "effect": "2 → 4 lots",
+   "maker": null,
+   "preview_at": 820000
+  },
+  {
+   "src": "forge",
+   "name": "Bessemer Converter",
+   "cost": 105000,
+   "type": "mult",
+   "stage": 1,
+   "val": 5,
+   "effect": "5x clicks",
+   "maker": null,
+   "preview_at": 1450000
+  },
+  {
+   "src": "forge",
+   "name": "Mega Skyscraper Permit",
+   "cost": 225000,
+   "type": "permit",
+   "stage": 1,
+   "val": 1,
+   "effect": "Build Mega Skyscraper",
+   "maker": null,
+   "preview_at": 2750000,
+   "building": "Mega Skyscraper",
+   "requires": null
+  },
+  {
+   "src": "forge",
+   "name": "District Deed",
+   "cost": 300000,
+   "type": "deed",
+   "stage": 1,
+   "val": 8,
+   "effect": "4 → 8 lots",
+   "maker": null,
+   "preview_at": 4600000
+  },
+  {
+   "src": "forge",
+   "name": "Robotic Foundry",
+   "cost": 1275000,
+   "type": "auto",
+   "stage": 1,
+   "val": 5000,
+   "effect": "+5K nails/sec",
+   "maker": null,
+   "preview_at": 9000000
+  },
+  {
+   "src": "forge",
+   "name": "City Deed",
+   "cost": 1500000,
+   "type": "deed",
+   "stage": 1,
+   "val": 16,
+   "effect": "8 → 16 lots",
+   "maker": null,
+   "preview_at": 19500000
+  },
+  {
+   "src": "forge",
+   "name": "Robot Startup Permit",
+   "cost": 2000000,
+   "type": "permit",
+   "stage": 1,
+   "val": 1,
+   "effect": "Build Robot Startup",
+   "maker": null,
+   "preview_at": 32500000,
+   "building": "Robot Startup",
+   "requires": "Nail Factory"
+  },
+  {
+   "src": "forge",
+   "name": "Rent Collector",
+   "cost": 3400000,
+   "type": "collect",
+   "stage": 1,
+   "val": 1,
+   "effect": "Collect all rent every 3s",
+   "maker": null,
+   "preview_at": 52000000
+  },
+  {
+   "src": "forge",
+   "name": "AI Research Lab Permit",
+   "cost": 5000000,
+   "type": "permit",
+   "stage": 2,
+   "val": 1,
+   "effect": "Build AI Research Lab",
+   "maker": null,
+   "preview_at": 950000000,
+   "building": "AI Research Lab",
+   "requires": null
+  },
+  {
+   "src": "forge",
+   "name": "Quantum Forge",
+   "cost": 7650000,
+   "type": "mult",
+   "stage": 1,
+   "val": 10,
+   "effect": "10x clicks",
+   "maker": null,
+   "preview_at": 92000000
+  },
+  {
+   "src": "forge",
+   "name": "Auto Price Decider",
+   "cost": 12000000,
+   "type": "pricing",
+   "stage": 1,
+   "val": 1,
+   "effect": "Optimize all rents",
+   "maker": null,
+   "preview_at": 155000000
+  },
+  {
+   "src": "forge",
+   "name": "Robot Company Permit",
+   "cost": 16000000,
+   "type": "permit",
+   "stage": 2,
+   "val": 1,
+   "effect": "Build Robot Company",
+   "maker": null,
+   "preview_at": 1700000000,
+   "building": "Robot Company",
+   "requires": "AI Research Lab"
+  },
+  {
+   "src": "forge",
+   "name": "Robot Factory Permit",
+   "cost": 27000000,
+   "type": "permit",
+   "stage": 1,
+   "val": 1,
+   "effect": "Build Robot Factory",
+   "maker": null,
+   "preview_at": 290000000,
+   "building": "Robot Factory",
+   "requires": "Robot Startup"
+  },
+  {
+   "src": "forge",
+   "name": "Overdrive Controller",
+   "cost": 51000000,
+   "type": "boost",
+   "stage": 2,
+   "val": 1,
+   "effect": "Restart Overdrive when ready",
+   "maker": null,
+   "preview_at": 3600000000
+  },
+  {
+   "src": "forge",
+   "name": "Agency Treasurer",
+   "cost": 106000000,
+   "type": "reserve",
+   "stage": 2,
+   "val": 1,
+   "effect": "Return agency savings over 1M",
+   "maker": null,
+   "preview_at": 8300000000
+  },
+  {
+   "src": "forge",
+   "name": "Automated Steelworks",
+   "cost": 204000000,
+   "type": "auto",
+   "stage": 2,
+   "val": 120000,
+   "effect": "+120K nails/sec",
+   "maker": null,
+   "preview_at": 18000000000
+  },
+  {
+   "src": "forge",
+   "name": "Orbital Foundry",
+   "cost": 550000000,
+   "type": "orbit",
+   "stage": 2,
+   "val": 1,
+   "effect": "Open the orbital foundry",
+   "maker": null,
+   "preview_at": 42000000000
+  },
+  {
+   "src": "forge",
+   "name": "Asteroid Mining",
+   "cost": 1020000000,
+   "type": "auto",
+   "stage": 3,
+   "val": 600000,
+   "effect": "+600K nails/sec",
+   "maker": null,
+   "preview_at": 310000000000
+  },
+  {
+   "src": "forge",
+   "name": "Solar Forge",
+   "cost": 2380000000,
+   "type": "auto",
+   "stage": 3,
+   "val": 2000000,
+   "effect": "+2M nails/sec",
+   "maker": null,
+   "preview_at": 1150000000000
+  },
+  {
+   "src": "agency",
+   "name": "Printing Press",
+   "cost": 13500,
+   "kind": "press",
+   "value": 500,
+   "description": "Campaigns cost 500 fewer nails",
+   "preview_at": 250000
+  },
+  {
+   "src": "agency",
+   "name": "Town Radio",
+   "cost": 27000,
+   "kind": "karma",
+   "value": 3,
+   "description": "+3 karma per campaign",
+   "preview_at": 850000
+  },
+  {
+   "src": "agency",
+   "name": "Opinion Polls",
+   "cost": 45000,
+   "kind": "polls",
+   "value": 5,
+   "description": "+5 karma per campaign while hated",
+   "preview_at": 2050000
+  },
+  {
+   "src": "agency",
+   "name": "Crisis Management",
+   "cost": 75000,
+   "kind": "shield",
+   "value": 50,
+   "description": "50% smaller karma losses",
+   "preview_at": 4400000
+  },
+  {
+   "src": "agency",
+   "name": "Local Listings",
+   "cost": 120000,
+   "kind": "demand",
+   "value": 10,
+   "description": "+10% permanent demand",
+   "preview_at": 8000000
+  },
+  {
+   "src": "agency",
+   "name": "Regional Radio",
+   "cost": 240000,
+   "kind": "karma",
+   "value": 5,
+   "description": "+5 karma per campaign",
+   "preview_at": 14500000
+  },
+  {
+   "src": "agency",
+   "name": "Billboards",
+   "cost": 285000,
+   "kind": "reach",
+   "value": 50,
+   "description": "+50% demand advertising power",
+   "preview_at": 23000000
+  },
+  {
+   "src": "agency",
+   "name": "Paperclip Watch",
+   "cost": 525000,
+   "kind": "rival",
+   "value": 75,
+   "description": "+75% anti-paperclip power",
+   "preview_at": 40000000
+  },
+  {
+   "src": "agency",
+   "name": "Public Affairs Office",
+   "cost": 630000,
+   "kind": "shield",
+   "value": 20,
+   "description": "20% smaller karma losses",
+   "preview_at": 64000000
+  },
+  {
+   "src": "agency",
+   "name": "National Broadcast",
+   "cost": 1125000,
+   "kind": "karma",
+   "value": 10,
+   "description": "+10 karma per campaign",
+   "preview_at": 100000000
+  },
+  {
+   "src": "agency",
+   "name": "National Advertising",
+   "cost": 1350000,
+   "kind": "demand",
+   "value": 25,
+   "description": "+25% permanent demand",
+   "preview_at": 160000000
+  },
+  {
+   "src": "robot",
+   "name": "Precision Tools",
+   "cost": 20,
+   "kind": "saving",
+   "value": 1000,
+   "description": "1K fewer nails per robot"
+  },
+  {
+   "src": "robot",
+   "name": "Part Feeder",
+   "cost": 30,
+   "kind": "capacity",
+   "value": 1,
+   "description": "+1 assembly slots/s"
+  },
+  {
+   "src": "robot",
+   "name": "Assembly Arms",
+   "cost": 40,
+   "kind": "capacity",
+   "value": 2,
+   "description": "+2 assembly slots/s"
+  },
+  {
+   "src": "robot",
+   "name": "Servo Motors",
+   "cost": 80,
+   "kind": "output",
+   "value": 50,
+   "description": "+50 nails/s per robot"
+  },
+  {
+   "src": "robot",
+   "name": "Welding Cell",
+   "cost": 120,
+   "kind": "capacity",
+   "value": 3,
+   "description": "+3 assembly slots/s"
+  },
+  {
+   "src": "robot",
+   "name": "Parallel Lines",
+   "cost": 160,
+   "kind": "speed",
+   "value": 2,
+   "description": "2x assembly capacity"
+  },
+  {
+   "src": "robot",
+   "name": "Machine Vision",
+   "cost": 320,
+   "kind": "power",
+   "value": 2,
+   "description": "2x robot output"
+  },
+  {
+   "src": "robot",
+   "name": "Conveyor Network",
+   "cost": 500,
+   "kind": "capacity",
+   "value": 6,
+   "description": "+6 assembly slots/s"
+  },
+  {
+   "src": "robot",
+   "name": "Two-Shift Assembly",
+   "cost": 1000,
+   "kind": "speed",
+   "value": 2,
+   "description": "2x assembly capacity"
+  },
+  {
+   "src": "robot",
+   "name": "Modular Assembly",
+   "cost": 2000,
+   "kind": "capacity",
+   "value": 12,
+   "description": "+12 assembly slots/s"
+  },
+  {
+   "src": "robot",
+   "name": "Automated Testing",
+   "cost": 4000,
+   "kind": "speed",
+   "value": 2,
+   "description": "2x assembly capacity"
+  }
+ ],
+ {
+  "Shack": {
+   "cost": [2000,4000],
+   "rent": 120,
+   "nails_sec": 0,
+   "can_rent": true,
+   "karma_buy": 0
+  },
+  "Suburban House": {
+   "cost": [11000,14000],
+   "rent": 450,
+   "nails_sec": 0,
+   "can_rent": true,
+   "karma_buy": 0
+  },
+  "Mega Skyscraper": {
+   "cost": [220000,400000],
+   "rent": 9500,
+   "nails_sec": 0,
+   "can_rent": true,
+   "karma_buy": -1
+  },
+  "Nail Factory": {
+   "cost": [30000,50000],
+   "rent": 0,
+   "nails_sec": 600,
+   "can_rent": false,
+   "karma_buy": -2
+  },
+  "Community Park": {
+   "cost": [17000,40000],
+   "rent": 50,
+   "nails_sec": 0,
+   "can_rent": false,
+   "karma_buy": 8
+  },
+  "Ancient Forest": {
+   "cost": [40000,75000],
+   "rent": 100,
+   "nails_sec": 0,
+   "can_rent": false,
+   "karma_buy": 116
+  },
+  "Robot Startup": {
+   "cost": [850000,1800000],
+   "rent": 0,
+   "nails_sec": 0,
+   "can_rent": false,
+   "karma_buy": -5,
+   "assembly": 1,
+   "worker_bonus": 0
+  },
+  "AI Research Lab": {
+   "cost": [4500000,5750000],
+   "rent": 0,
+   "nails_sec": 0,
+   "can_rent": false,
+   "karma_buy": -10,
+   "assembly": 0,
+   "worker_bonus": 25
+  },
+  "Robot Factory": {
+   "cost": [9000000,12500000],
+   "rent": 0,
+   "nails_sec": 0,
+   "can_rent": false,
+   "karma_buy": -15,
+   "assembly": 5,
+   "worker_bonus": 0
+  },
+  "Robot Company": {
+   "cost": [20000000,25000000],
+   "rent": 0,
+   "nails_sec": 0,
+   "can_rent": false,
+   "karma_buy": -20,
+   "assembly": 0,
+   "worker_bonus": 100
+  }
+ },
+ [
+  "Shack",
+  "Suburban House",
+  "Suburban House",
+  "Community Park",
+  "Shack",
+  "Suburban House",
+  "Community Park",
+  "Ancient Forest",
+  "Suburban House",
+  "Ancient Forest",
+  "Shack",
+  "Community Park",
+  "Suburban House",
+  "Ancient Forest",
+  null,
+  null
+ ],
+ [
+  "Alex",
+  "Sam",
+  "Jordan",
+  "Casey",
+  "Taylor",
+  "Max",
+  "Riley",
+  "Morgan",
+  "Jamie",
+  "Cameron",
+  "Drew",
+  "Quinn",
+  "Blake",
+  "Skyler",
+  "Dakota",
+  "Ania",
+  "Darryl",
+  "Greg",
+  "Chester",
+  "Jack",
+  "Bart",
+  "Lucas"
+ ],
+ [
+  "Workshop",
+  "Housing market",
+  "Robotics",
+  "Orbital Foundry"
+ ],
+ [
+  "collect",
+  "pricing",
+  "boost",
+  "reserve"
+ ]
+];
+
+</script>
+
+<!-- GAME MECHANICS -->
+
+<script>
+"use strict";
+
+const {max,min,floor,ceil,random}=Math;
+
+const choose=a=>a[floor(random()*a.length)];
+
+const sum=(a,f)=>a.reduce((v,x)=>v+f(x),0);
+const prod=(a,f)=>a.reduce((v,x)=>v*f(x),1);
+
+const byName=Object.fromEntries(
+    catalog.map(x=>[x.name,x])
+);
+
+// Starting game variables
+
+function newGame(){
+    const prices={};
+
+    for(const [k,b] of Object.entries(buildings)){
+        let [lo,hi]=b.cost;
+        prices[k]=lo+floor(random()*(hi-lo+1));
+    }
+
+    return {
+        wallet:0,
+        total:0,
+        clicks:0,
+        stage:0,
+        owned:[],
+        active:[],
+        over:0,
+        cool:0,
+        plots:[],
+        prices,
+        karma:10,
+        agency:0,
+        factory:0,
+        robots:0,
+        built:0,
+        running:true,
+        split:[0,0],
+        cursor:0,
+        mix:[50,30],
+        offset:0,
+        limit:1500,
+        progress:0,
+        credit:0,
+        demand:0,
+        rival:30,
+        adPart:0,
+        rivalPart:0,
+        push:0,
+        debt:0,
+        elapsed:0,
+        ended:'',
+        milestone:0,
+        evicted:0,
+        demolished:0,
+        muted:false,
+        log:[]
+    };
+}
+
+let g=newGame();
+let notice='';
+let ending='';
+
+function note(t){
+    notice=t;
+    g.log.unshift(t);
+    g.log.length=min(12,g.log.length);
+}
+
+// Production and inflation
+
+const output=()=>10**g.stage;
+const inflation=()=>8**g.stage;
+const hated=()=>g.karma<5;
+
+const reputation=()=>hated()
+    ?5
+    :g.karma>20
+        ?.85
+        :g.karma>10
+            ?.95
+            :1;
+
+const power=()=>g.over?3:1;
+const has=name=>g.owned.includes(name);
+const on=t=>g.active.includes(t);
+
+const live=()=>g.plots.filter(
+    p=>p.own&&!p.empty
+);
+
+const info=p=>buildings[p.name];
+
+const owned=()=>g.owned.map(n=>byName[n]);
+
+const kind=t=>owned().filter(
+    u=>u.type===t
+);
+
+const bonus=k=>{
+    const list=owned().filter(u=>u.kind===k);
+
+    return ['speed','power'].includes(k)
+        ?prod(list,x=>x.value)
+        :sum(list,x=>x.value);
+};
+
+const clickRate=()=>(
+    1+sum(kind('add'),u=>u.val)
+)*prod(
+    kind('mult'),u=>u.val
+)*output()*power();
+
+const makerRate=u=>
+    u.val*
+    prod(
+        kind('efficiency').filter(
+            x=>!x.maker||x.maker===u.name
+        ),
+        x=>x.val
+    )*output();
+
+const automatic=()=>sum(
+    kind('auto'),makerRate
+);
+
+// Robot calculations
+
+const robotStats=()=>{
+    const a=live();
+
+    return {
+        cost:max(
+            1,5000-bonus('saving')
+        )*inflation(),
+
+        capacity:a.some(
+            p=>p.name==='Robot Factory'
+        )?(
+            bonus('capacity')+
+            sum(a,p=>(info(p).assembly||0)*p.level)
+        )*bonus('speed'):0,
+
+        rate:(
+            50+
+            bonus('output')+
+            sum(
+                a,
+                p=>(info(p).worker_bonus||0)*p.level
+            )
+        )*bonus('power')*output()
+    };
+};
+
+const passive=()=>(
+    automatic()+
+    sum(
+        live(),
+        p=>info(p).nails_sec*p.level*output()
+    )+
+    g.robots*robotStats().rate
+)*power();
+
+// Income allocation
+
+function split(amount,shares,key){
+    const [a,b]=shares;
+    const ab=a+b;
+
+    function prefix(n){
+        let both=floor(n*ab/100);
+
+        let first=ab
+            ?floor(both*a/ab)
+            :0;
+
+        return [
+            first,
+            both-first,
+            n-both
+        ];
+    }
+
+    const start=prefix(g[key]);
+    const end=prefix(g[key]+amount);
+
+    g[key]=(g[key]+amount)%100;
+
+    return end.map((v,i)=>v-start[i]);
+}
+
+function earn(n){
+    g.total+=n;
+
+    let [a,f,w]=split(
+        n,g.split,'cursor'
+    );
+
+    g.agency+=a;
+    g.factory+=f;
+    g.wallet+=w;
+}
+
+// Make nails
+
+function forge(){
+    const n=clickRate();
+
+    g.clicks++;
+
+    earn(n);
+    check();
+
+    return n;
+}
+
+// Upgrade availability
+
+function available(u){
+    if(has(u.name))return false;
+
+    if(u.src!=='forge'){
+        return g.stage>=(
+            u.src==='robot'?2:1
+        );
+    }
+
+    if(u.stage>g.stage)return false;
+
+    if(u.type==='deed'){
+        return u.val===2*g.plots.length;
+    }
+
+    if(u.type==='permit'&&u.requires){
+        return has(u.requires+' Permit');
+    }
+
+    if(u.type==='efficiency'){
+        return u.maker
+            ?has(u.maker)
+            :automatic()>0;
+    }
+
+    if(u.type==='boost'){
+        return has('Overdrive Valve');
+    }
+
+    return true;
+}
+
+const currency=u=>
+    u.src==='forge'
+        ?'wallet'
+        :u.src==='agency'
+            ?'agency'
+            :'robots';
+
+const cost=u=>
+    u.cost*
+    (u.src==='robot'?1:inflation())*
+    (u.src==='forge'&&hated()?5:1);
+
+const canBuy=u=>
+    available(u)&&g[currency(u)]>=cost(u);
+
+// Advance to the next stage
+
+function advance(){
+    g.stage++;
+
+    g.limit=min(1e9,g.limit*8);
+
+    g.progress*=8;
+    g.adPart*=8;
+    g.rivalPart*=8;
+
+    for(let p of g.plots){
+        if(p.ask){
+            p.ask=min(1e9,p.ask*10);
+        }
+
+        p.history=[];
+    }
+
+    note(
+        stages[g.stage]+
+        ' unlocked! Output ×10, prices ×8.'
+    );
+}
+
+// Reveal new properties
+
+function reveal(count){
+    while(g.plots.length<count){
+        const i=g.plots.length;
+
+        g.plots.push({
+            name:plan[i]||choose(
+                [...new Set(plan.filter(Boolean))]
+            ),
+
+            own:i===0,
+            empty:false,
+            level:1,
+
+            tenant:i===0
+                ?choose(tenants)
+                :'',
+
+            stored:0,
+            ask:0,
+            history:[]
+        });
+    }
+}
+
+// Purchase upgrades
+
+function buy(u){
+    if(!canBuy(u))return false;
+
+    g[currency(u)]-=cost(u);
+
+    g.owned.push(u.name);
+
+    note(u.name+' purchased');
+
+    if(u.type==='market'){
+        advance();
+        reveal(1);
+        g.elapsed=0;
+    }
+
+    if(u.type==='orbit'){
+        advance();
+    }
+
+    if(u.type==='deed'){
+        reveal(u.val);
+    }
+
+    if(tools.includes(u.type)){
+        g.active.push(u.type);
+    }
+
+    check();
+
+    return true;
+}
+
+// Overdrive
+
+function overdrive(){
+    if(
+        has('Overdrive Valve')&&
+        !g.cool&&
+        !g.over
+    ){
+        g.over=15;
+        g.cool=25;
+
+        note(
+            'Overdrive! Triple production for 15s.'
+        );
+    }
+}
+
+// Property prices and karma
+
+const adjusted=n=>max(
+    1,
+    floor(n*inflation()*reputation())
+);
+
+const lotCost=(p,name)=>
+    name===p.name&&p.empty
+        ?adjusted(
+            ['Shack','Suburban House'].includes(name)
+                ?10000
+                :5000
+        )
+        :adjusted(g.prices[name]*3);
+
+const levelCost=p=>adjusted(
+    g.prices[p.name]*3*p.level
+);
+
+const allowed=name=>
+    !!buildings[name]&&(
+        !byName[name+' Permit']||
+        has(name+' Permit')
+    );
+
+const shield=()=>max(
+    0,100-bonus('shield')
+);
+
+const loss=p=>floor(
+    (
+        max(0,-info(p).karma_buy)*
+        p.level*
+        shield()+5
+    )/10
+);
+
+const market=()=>
+    130+
+    floor(g.demand/100)+
+    bonus('demand')-
+    g.rival;
+
+const base=p=>
+    info(p).rent*p.level*output();
+
+const fair=p=>max(
+    1,
+    floor(base(p)*market()/100)
+);
+
+function karma(n){
+    if(n>0&&hated())return;
+
+    g.karma+=n<0
+        ?-ceil(-n*shield()/100)
+        :n;
+}
+
+// Rent calculations
+
+function forecast(p,n){
+    const r=n/fair(p);
+
+    const arrive=min(
+        .8,
+        (hated()?.12:.36)*max(0,2-r)
+    );
+
+    const leave=min(
+        1,
+        .025+.975*max(0,r-1)**2
+    );
+
+    const occupancy=arrive/(arrive+leave);
+
+    return {
+        arrive,
+        leave,
+        occupancy,
+        net:n*occupancy*(1-leave)
+    };
+}
+
+// Automatic rent optimization
+
+function asking(p){
+    if(!on('pricing')){
+        return p.ask||base(p);
+    }
+
+    let lo=fair(p);
+    let hi=lo*2;
+
+    while(lo<hi){
+        let m=floor((lo+hi)/2);
+
+        if(
+            forecast(p,m).net<
+            forecast(p,m+1).net
+        ){
+            lo=m+1;
+        }else{
+            hi=m;
+        }
+    }
+
+    return lo;
+}
+
+// Property actions
+
+function property(p,act,name){
+    if(!p)return;
+
+    if(
+        act==='purchase'&&
+        !p.own&&
+        g.wallet>=lotCost(p,p.name)
+    ){
+        g.wallet-=lotCost(p,p.name);
+
+        p.own=true;
+
+        karma(info(p).karma_buy);
+
+        if(info(p).can_rent){
+            p.tenant=choose(tenants);
+        }
+
+    }else if(!p.own){
+        return;
+
+    }else if(
+        act==='build'&&
+        p.empty&&
+        allowed(name)&&
+        g.wallet>=lotCost(p,name)
+    ){
+        g.wallet-=lotCost(p,name);
+
+        Object.assign(p,{
+            empty:false,
+            level:1,
+            name,
+            ask:0,
+            history:[],
+            stored:0,
+            tenant:''
+        });
+
+        karma(
+            info(p).karma_buy<0
+                ?info(p).karma_buy
+                :3
+        );
+
+        if(
+            name==='Robot Factory'&&
+            g.stage===1
+        ){
+            advance();
+        }
+
+    }else if(p.empty){
+        return;
+
+    }else if(
+        act==='level'&&
+        g.wallet>=levelCost(p)
+    ){
+        g.wallet-=levelCost(p);
+
+        p.level++;
+
+        karma(
+            info(p).karma_buy<0?-2:2
+        );
+
+    }else if(act==='collect'){
+        earn(p.stored);
+
+        p.stored=0;
+
+    }else if(
+        act==='evict'&&p.tenant
+    ){
+        p.tenant='';
+        p.stored=0;
+
+        g.evicted++;
+
+        karma(-10);
+
+    }else if(act==='clear'){
+        karma(p.tenant?-12:-4);
+
+        g.demolished++;
+
+        p.tenant='';
+        p.stored=0;
+        p.empty=true;
+    }
+
+    check();
+}
+
+// Rent collection and tenants
+
+function rents(){
+    const lots=live();
+
+    for(const p of lots){
+        if(info(p).can_rent){
+            const n=asking(p);
+            const f=forecast(p,n);
+
+            let paid=0;
+
+            if(!p.tenant){
+                if(random()<f.arrive){
+                    p.tenant=choose(tenants);
+                }
+            }else if(random()<f.leave){
+                p.tenant='';
+            }else{
+                paid=n;
+                p.stored+=3*n;
+            }
+
+            p.history.push(paid);
+
+            if(p.history.length>10){
+                p.history.shift();
+            }
+
+            if(on('collect')){
+                earn(p.stored);
+                p.stored=0;
+            }
+
+        }else if(base(p)){
+            earn(base(p)*3);
+
+            if(
+                random()<.1&&
+                !lots.some(loss)
+            ){
+                karma(1);
+            }
+        }
+    }
+}
+
+// Public pressure
+
+function pressure(){
+    const lots=live();
+
+    const drain=sum(lots,loss);
+
+    g.debt=drain?g.debt+drain:0;
+
+    g.karma-=min(
+        floor(g.debt/100),
+        max(0,g.karma+20)
+    );
+
+    g.debt%=100;
+
+    if(!lots.length){
+        g.push=max(0,g.push-2);
+        return;
+    }
+
+    let rate=4+floor(g.rival/15);
+
+    for(const p of lots){
+        if(info(p).can_rent){
+            rate+=min(
+                5,
+                floor(
+                    5*max(
+                        0,asking(p)-fair(p)
+                    )/fair(p)
+                )
+            );
+        }else{
+            rate+=info(p).karma_buy>0?-2:2;
+        }
+    }
+
+    g.push+=min(
+        20,max(2,rate)
+    )*shield()/100;
+
+    if(g.push>=100){
+        g.push-=100;
+
+        if(g.karma>0){
+            karma(-1);
+        }
+    }
+}
+
+// Propaganda Agency
+
+const campaignCost=()=>max(
+    100,
+    1500-bonus('press')
+)*inflation();
+
+function campaign(){
+    g.demand=max(0,g.demand-50);
+
+    g.rival=min(60,g.rival+1);
+
+    let [opinion,ads,rivals]=split(
+        min(g.agency,g.limit*3),
+        g.mix,
+        'offset'
+    );
+
+    pressure();
+
+    let applied=min(
+        max(0,21-g.karma),
+        g.credit
+    );
+
+    g.karma+=applied;
+    g.credit-=applied;
+
+    for(let i=0;i<3&&g.karma<21;i++){
+        const cost=campaignCost();
+
+        const pay=min(
+            opinion,
+            max(0,cost-g.progress)
+        );
+
+        opinion-=pay;
+        g.agency-=pay;
+        g.progress+=pay;
+
+        if(g.progress<cost)break;
+
+        g.progress-=cost;
+
+        const gain=
+            5+
+            bonus('karma')+
+            (hated()?bonus('polls'):0);
+
+        g.credit+=max(
+            0,g.karma+gain-21
+        );
+
+        g.karma=min(
+            21,g.karma+gain
+        );
+    }
+
+    let unit=100*inflation();
+    let reach=100+bonus('reach');
+
+    ads=min(
+        ads,
+        max(
+            0,
+            ceil(
+                ((6000-g.demand)*unit-g.adPart)
+                /reach
+            )
+        )
+    );
+
+    g.adPart+=ads*reach;
+
+    g.demand=min(
+        6000,
+        g.demand+floor(g.adPart/unit)
+    );
+
+    g.adPart%=unit;
+
+    unit*=100;
+
+    reach=100+bonus('rival');
+
+    rivals=min(
+        rivals,
+        max(
+            0,
+            ceil(
+                (g.rival*unit-g.rivalPart)
+                /reach
+            )
+        )
+    );
+
+    g.rivalPart+=rivals*reach;
+
+    g.rival=max(
+        0,
+        g.rival-floor(g.rivalPart/unit)
+    );
+
+    g.rivalPart=g.rival
+        ?g.rivalPart%unit
+        :0;
+
+    g.agency-=ads+rivals;
+
+    if(on('reserve')){
+        const excess=max(
+            0,
+            g.agency-1e6*inflation()
+        );
+
+        g.wallet+=excess;
+        g.agency-=excess;
+    }
+}
+
+// Milestones and endings
+
+function check(){
+    for(const m of [100,10000,1000000]){
+        if(g.total>=m&&g.milestone<m){
+            g.milestone=m;
+
+            note(
+                m.toLocaleString('en-US')+
+                ' lifetime nails!'
+            );
+        }
+    }
+
+    if(g.ended)return;
+
+    if(
+        g.stage===3&&
+        g.wallet>=5e12
+    ){
+        ending='True Nail Maker';
+
+    }else if(
+        live().filter(
+            p=>info(p).can_rent
+        ).length>=6&&
+        g.wallet>=500000*inflation()
+    ){
+        ending='The Landlord';
+    }
+
+    if(ending){
+        g.ended=ending;
+
+        note(ending+' unlocked!');
+    }
+}
+
+// Main game loop
+
+function tick(){
+    earn(passive());
+
+    if(g.over){
+        g.over--;
+    }else if(g.cool){
+        g.cool--;
+    }
+
+    if(g.stage){
+        if(++g.elapsed===3){
+            g.elapsed=0;
+
+            rents();
+            campaign();
+        }
+
+        if(g.stage>=2&&g.running){
+            const r=robotStats();
+
+            const n=min(
+                r.capacity,
+                floor(g.factory/r.cost)
+            );
+
+            g.factory-=n*r.cost;
+            g.robots+=n;
+            g.built+=n;
+        }
+
+        if(on('boost')){
+            overdrive();
+        }
+    }
+
+    check();
+}
+
+</script>
+
+<!-- CONTROLS, DISPLAY AND LOCAL SAVES -->
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+const key='nailGame.github.v1';
+const panel=$('panel');
+const content=$('content');
+
+let view='';
+let showOwned=false;
+let sel=0;
+let lastCount='';
+let timer;
+let saved=true;
+let ctx;
+let shopSignature='';
+
+// Number formatting
+
+const whole=n=>n.toLocaleString(
+    'en-US',
+    {maximumFractionDigits:0}
+);
+
+function compact(n){
+    for(const [v,k] of [
+        [1e12,'T'],
+        [1e9,'B'],
+        [1e6,'M'],
+        [1e3,'K']
+    ]){
+        if(n>=v){
+            return floor(n*100/v)/100+k;
+        }
+    }
+
+    return String(
+        Math.round(n*100)/100
+    );
+}
+
+// Save game
+
+function save(){
+    try{
+        localStorage.setItem(
+            key,
+            JSON.stringify(g)
+        );
+
+        saved=true;
+    }catch{
+        saved=false;
+    }
+}
+
+// Load game
+
+try{
+    const data=JSON.parse(
+        localStorage.getItem(key)
+    );
+
+    if(
+        data&&
+        Array.isArray(data.owned)&&
+        data.owned.every(n=>!!byName[n])
+    ){
+        g={...g,...data};
+    }
+}catch{
+    saved=false;
+}
+
+// Sound effects
+
+function sound(high=false){
+    if(g.muted)return;
+
+    try{
+        ctx??=new AudioContext();
+
+        if(ctx.state==='suspended'){
+            ctx.resume();
+        }
+
+        for(const [i,hz] of (
+            high
+                ?[520,660,790]
+                :[260,1070,1920]
+        ).entries()){
+            const o=ctx.createOscillator();
+
+            const v=ctx.createGain();
+
+            const t=ctx.currentTime+
+                (high?i*.07:0);
+
+            o.type=high?'triangle':'sine';
+
+            o.frequency.value=hz;
+
+            v.gain.setValueAtTime(
+                .077/(1+i),t
+            );
+
+            v.gain.exponentialRampToValueAtTime(
+                .0001,
+                t+(high?.22:.14)
+            );
+
+            o.connect(v).connect(ctx.destination);
+
+            o.start(t);
+            o.stop(t+.25);
+        }
+    }catch{}
+}
+
+// Activity log
+
+function logLine(text){
+    const line=document.createElement("div");
+
+    line.textContent=text;
+
+    const log=$("log");
+
+    log.append(line);
+
+    if(log.children.length>40){
+        log.firstElementChild.remove();
+    }
+
+    log.scrollTop=log.scrollHeight;
+}
+
+// Upgrade shop
+
+function shopList(){
+    const a=catalog.filter(available);
+
+    const ready=a.filter(canBuy);
+
+    const pending=a.filter(
+        u=>!canBuy(u)
+    ).sort(
+        (u,v)=>
+            g[currency(v)]/cost(v)-
+            g[currency(u)]/cost(u)
+    );
+
+    const next=pending.filter(
+        u=>u.src==='forge'
+    ).slice(0,3);
+
+    const other=pending.filter(
+        u=>
+            u.src!=='forge'&&
+            g[currency(u)]>0
+    ).slice(0,2);
+
+    const list=showOwned
+        ?owned().reverse()
+        :[...ready,...other,...next];
+
+    const sig=JSON.stringify([
+        showOwned,
+        g.owned,
+        g.stage,
+        hated(),
+        list.map(u=>u.name),
+        ready.length
+    ]);
+
+    if(sig===shopSignature)return;
+
+    shopSignature=sig;
+
+    $('total').textContent=
+        g.owned.length+' / '+catalog.length;
+
+    $('owned').textContent=
+        'Owned ('+g.owned.length+')';
+
+    $('shop').textContent=
+        'Shop'+(
+            ready.length
+                ?' ('+ready.length+')'
+                :''
+        );
+
+    $('shop').classList.toggle(
+        'selected',!showOwned
+    );
+
+    $('owned').classList.toggle(
+        'selected',showOwned
+    );
+
+    let html='';
+
+    for(const u of list){
+        let effect=u.effect||u.description;
+
+        if(u.type==='auto'){
+            effect='+'+
+                compact(makerRate(u))+
+                (
+                    makerRate(u)===1
+                        ?' nail per second'
+                        :' nails per second'
+                );
+        }
+
+        if(u.type==='add'){
+            effect='+'+
+                u.val+
+                ' base nail'+
+                (u.val>1?'s':'')+
+                ' per click';
+        }
+
+        if(u.type==='market'){
+            effect=
+                'Starter shack · ×10 output, ×8 prices';
+        }
+
+        if(u.type==='reserve'){
+            effect=
+                'Return agency savings over '+
+                compact(1e6*inflation());
+        }
+
+        if(
+            u.kind==='press'||
+            u.kind==='saving'
+        ){
+            effect=u.description.replace(
+                compact(u.value),
+                compact(u.value*inflation())
+            );
+        }
+
+        if(u.kind==='output'){
+            effect='+'+
+                compact(
+                    u.value*
+                    output()*
+                    bonus('power')
+                )+
+                ' nails/s per robot';
+        }
+
+        if(u.kind==='capacity'){
+            effect='+'+
+                compact(
+                    u.value*bonus('speed')
+                )+
+                ' assembly slots/s';
+        }
+
+        let unit=u.src==='forge'
+            ?'nails'
+            :u.src==='robot'
+                ?'robots'
+                :'agency nails';
+
+        const idx=catalog.indexOf(u);
+
+        const price=showOwned
+            ?'Purchased'
+            :compact(cost(u))+' '+unit;
+
+        html+=
+            '<button class="item" data-buy="'+
+            idx+'" '+
+            (canBuy(u)?'':'disabled')+
+            '>'+
+            '<span><b>'+
+            u.name+
+            '</b><small>'+
+            effect+
+            '</small></span>'+
+            '<span class="price">'+
+            price+
+            '</span></button>';
+    }
+
+    $('items').innerHTML=html||
+        '<p class="muted">'+
+        (
+            showOwned
+                ?'Your purchased upgrades will appear here. Make 12 nails to buy Grip Tape.'
+                :g.stage===1
+                    ?'Build a Robot Factory on a cleared lot to unlock Robotics.'
+                    :'All available upgrades purchased.'
+        )+
+        '</p>';
+}
+
+// Refresh the game display
+
+function render(){
+    $('sound').textContent=g.muted
+        ?'Sound off'
+        :'Sound on';
+
+    const text=whole(g.wallet);
+
+    if(text!==lastCount){
+        $('count').textContent=text;
+
+        lastCount=text;
+    }
+
+    $('hit').textContent=compact(clickRate());
+
+    $('rate').textContent=compact(passive());
+
+    $('stage').textContent=stages[g.stage];
+
+    $('town').hidden=g.stage===0;
+
+    $('over').hidden=!has('Overdrive Valve');
+
+    $('over').disabled=!!(g.over||g.cool);
+
+    $('over').textContent=g.over
+        ?'3× · '+g.over+'s'
+        :g.cool
+            ?'Cooling · '+g.cool+'s'
+            :'Overdrive ×3';
+
+    let goal=[
+        100,
+        10000,
+        1e6,
+        1e9,
+        1e12,
+        5e12
+    ].find(n=>g.total<n)||5e12;
+
+    $('goal').textContent=g.total>=goal
+        ?'Milestones complete'
+        :'Next milestone';
+
+    $('progress').textContent=
+        compact(g.total)+' / '+compact(goal);
+
+    $('fill').style.width=
+        min(100,g.total/goal*100)+'%';
+
+    $('footnote').textContent=hated()
+        ?'Karma below 5 · Prices ×5. Fund the Agency.'
+        :g.stage
+            ?'Lifetime nails · '+
+                g.karma+
+                ' karma · ×'+
+                output()+
+                ' output'
+            :'Lifetime nails';
+
+    shopList();
+
+    if(notice){
+        logLine(notice);
+
+        notice='';
+    }
+
+    if(ending){
+        ending='';
+
+        openView('ending');
+    }
+
+    if(panel.open){
+        dialogUpdate();
+    }
+}
+
+// Make nail button
+
+function strike(){
+    const amount=forge();
+
+    logLine(
+        'Made '+
+        compact(amount)+
+        (amount===1?' nail.':' nails.')+
+        '  Balance: '+
+        whole(g.wallet)
+    );
+
+    sound();
+
+    render();
+}
+
+$('make').onclick=strike;
+
+// Spacebar controls
+
+document.addEventListener('keydown',e=>{
+    if(
+        e.code==='Space'&&
+        (
+            !e.target.matches('button')||
+            e.target===$('make')
+        )&&
+        !panel.open&&
+        !e.altKey&&
+        !e.ctrlKey&&
+        !e.metaKey
+    ){
+        e.preventDefault();
+
+        if(!e.repeat){
+            $('make').classList.add('down');
+
+            strike();
+        }
+    }
+});
+
+document.addEventListener('keyup',e=>{
+    if(e.code==='Space'){
+        $('make').classList.remove('down');
+    }
+});
+
+// Overdrive button
+
+$('over').onclick=()=>{
+    overdrive();
+
+    render();
+};
+
+// Upgrade tabs
+
+$('owned').onclick=$('shop').onclick=e=>{
+    showOwned=e.currentTarget.id==='owned';
+
+    $('items').scrollTop=0;
+
+    render();
+};
+
+// Purchase upgrade button
+
+$('items').onclick=e=>{
+    const b=e.target.closest(
+        'button[data-buy]'
+    );
+
+    if(!b||b.disabled)return;
+
+    const u=catalog[+b.dataset.buy];
+
+    if(buy(u)){
+        $('make').focus({
+            preventScroll:true
+        });
+
+        sound(true);
+
+        save();
+
+        render();
+
+        if(u.type==='market'){
+            openView('Lots');
+        }
+    }
+};
+
+// Other controls
+
+$('sound').onclick=()=>{
+    g.muted=!g.muted;
+
+    sound(true);
+
+    save();
+    render();
+};
+
+$('stats').onclick=()=>openView('stats');
+
+$('settings').onclick=()=>openView('settings');
+
+$('town').onclick=()=>openView('Lots');
+
+$('close').onclick=()=>panel.close();
+
+panel.onclose=()=>{
+    view='';
+
+    save();
+};
+
+// Interface helper functions
+
+const btn=(k,t,cl='',disabled=false)=>
+    '<button data-act="'+
+    k+
+    '" class="'+
+    cl+
+    '" '+
+    (disabled?'disabled':'')+
+    '>'+
+    t+
+    '</button>';
+
+const row=(a,b)=>
+    '<div class="row"><span>'+
+    a+
+    '</span><strong>'+
+    b+
+    '</strong></div>';
+
+const actions=t=>
+    '<div class="actions">'+t+'</div>';
+
+const muted=t=>
+    '<p class="muted">'+t+'</p>';
+
+const amount=(k,n)=>
+    '<input type="number" step="1" '+
+    'max="1000000000" min="'+
+    (k==='rent'?1:0)+
+    '" aria-label="'+
+    k+
+    '" id="'+
+    k+
+    '" value="'+
+    n+
+    '">';
+
+const townViews=()=>[
+    'Lots',
+    'Budgets',
+    'Agency',
+    ...(g.stage>=2?['Robots']:[])
+];
+
+// Open a window
+
+function openView(k){
+    view=k;
+
+    $('title').textContent=({
+        stats:'Game stats',
+        settings:'Settings',
+        reset:'Reset progress?',
+        ending:g.ended
+    })[k]||'Town';
+
+    $('sub').innerHTML=townViews().includes(k)
+        ?townViews().map(
+            a=>btn(
+                a,
+                a,
+                a===k?'selected':''
+            )
+        ).join('')
+        :'';
+
+    dialogUpdate(true);
+
+    if(!panel.open){
+        panel.showModal();
+    }
+
+    panel.scrollTop=0;
+}
+
+// Property management window
+
+function lotHtml(){
+    const p=g.plots[sel];
+
+    let h=actions(
+        g.plots.map(
+            (p,i)=>btn(
+                'lot-'+i,
+                '#'+(i+1),
+                i===sel?'selected':''
+            )
+        ).join('')
+    );
+
+    h+='<h3>Lot '+
+        (sel+1)+
+        ' · '+
+        (
+            p.empty
+                ?'Cleared land'
+                :p.name+
+                    (p.own?' · Level '+p.level:'')
+        )+
+        '</h3>';
+
+    // Empty land
+
+    if(p.empty){
+        h+=muted(
+            'Build on this lot. New permits appear in the upgrade shop.'
+        );
+
+        for(
+            const name of
+            Object.keys(buildings).filter(allowed)
+        ){
+            const b=buildings[name];
+
+            const n=lotCost(p,name);
+
+            h+=row(
+                name+
+                '<small>'+
+                (
+                    b.assembly
+                        ?'+'+b.assembly+' assembly/s'
+                        :b.worker_bonus
+                            ?'+'+
+                                b.worker_bonus*output()+
+                                ' per robot/s'
+                            :compact(
+                                (b.rent||b.nails_sec)*
+                                output()
+                            )+' nails/s'
+                )+
+                (
+                    b.karma_buy<0
+                        ?' · '+b.karma_buy+' karma'
+                        :''
+                )+
+                '</small>',
+
+                btn(
+                    'build-'+name,
+                    'Build · '+compact(n),
+                    '',
+                    g.wallet<n
+                )
+            );
+        }
+
+        return h;
+    }
+
+    const b=info(p);
+
+    // Property for sale
+
+    if(!p.own){
+        return h+
+            row(
+                'Income',
+                compact(base(p))+'/s'
+            )+
+            row(
+                'Karma',
+                b.karma_buy
+            )+
+            actions(
+                btn(
+                    'purchase',
+                    'Buy · '+
+                        compact(lotCost(p,p.name))+
+                        ' nails',
+                    'primary',
+                    g.wallet<lotCost(p,p.name)
+                )
+            );
+    }
+
+    // Rental property
+
+    if(b.can_rent){
+        h+=row(
+            'Tenant',
+            p.tenant||'Vacant'
+        );
+
+        h+=row(
+            'Uncollected rent',
+            compact(p.stored)+' nails'
+        );
+
+        h+=actions(
+            btn(
+                'collect',
+                'Collect rent',
+                'primary',
+                !p.stored
+            )+
+            btn(
+                'evict',
+                'Evict (−10 karma)',
+                'danger',
+                !p.tenant
+            )
+        );
+
+        h+=row(
+            'Market rent',
+            compact(fair(p))+' nails/s'
+        );
+
+        h+=row(
+            'Last 30s average',
+            compact(
+                sum(p.history,x=>x)/
+                max(1,p.history.length)
+            )+'/s'
+        );
+
+        h+=on('pricing')
+            ?row(
+                'Automatic rent',
+                compact(asking(p))+'/s'
+            )
+            :actions(
+                amount('rent',asking(p))+
+                btn('setRent','Set rent /s')
+            )+
+            '<small id="forecast"></small>';
+
+    }else{
+        h+=row(
+            b.assembly
+                ?'Assembly slots/s'
+                :b.worker_bonus
+                    ?'Extra nails per robot/s'
+                    :'Income/s',
+
+            compact(
+                (
+                    b.assembly
+                        ?b.assembly*bonus('speed')
+                        :(
+                            b.worker_bonus
+                                ?b.worker_bonus*
+                                    bonus('power')
+                                :b.nails_sec||b.rent
+                        )*output()
+                )*p.level
+            )
+        );
+    }
+
+    if(loss(p)){
+        h+=row(
+            'Karma loss per 3s',
+            loss(p)/100
+        );
+    }
+
+    h+=actions(
+        btn(
+            'level',
+            'Level up · '+compact(levelCost(p)),
+            '',
+            g.wallet<levelCost(p)
+        )+
+        btn(
+            'clear',
+            'Demolish (−'+
+                (p.tenant?12:4)+
+                ' karma)',
+            'danger'
+        )
+    );
+
+    if(g.stage===1){
+        h+=muted(
+            'To unlock Robotics, buy the Nail Factory, Robot Startup and Robot Factory permits, then build a Robot Factory on a cleared lot.'
+        );
+    }
+
+    return h;
+}
+
+// Budget sliders
+
+function sliders(key,labels){
+    const [a,b]=g[key];
+
+    return labels.map(
+        (l,i)=>
+            '<label class="row">'+
+            l+
+            '<strong id="pct'+
+            i+
+            '">'+
+            [a,b,100-a-b][i]+
+            '%</strong></label>'+
+            (
+                i<2
+                    ?'<input type="range" aria-label="'+
+                        l+
+                        '" data-split="'+
+                        key+
+                        '" data-idx="'+
+                        i+
+                        '" min="0" max="100" value="'+
+                        g[key][i]+
+                        '" '+
+                        (
+                            key==='split'&&
+                            i===1&&
+                            g.stage<2
+                                ?'disabled'
+                                :''
+                        )+
+                        '>'
+                    :''
+            )
+    ).join('');
+}
+
+// Update open windows
+
+function dialogUpdate(force=false){
+    if(!force&&content.matches(':active')){
+        return;
+    }
+
+    if(
+        !force&&
+        content.contains(document.activeElement)&&
+        document.activeElement.tagName==='INPUT'
+    ){
+        if($('balances')){
+            $('balances').textContent=balances();
+        }
+
+        return;
+    }
+
+    let h='';
+
+    // Stats
+
+    if(view==='stats'){
+        h=
+            row('Stage',stages[g.stage])+
+            row('Lifetime nails',whole(g.total))+
+            row('Manual strikes',whole(g.clicks))+
+            row(
+                'Upgrades',
+                g.owned.length+' / '+catalog.length
+            )+
+            row(
+                'Properties',
+                live().length+' / 16'
+            )+
+            row(
+                'Robots built',
+                whole(g.built)
+            )+
+            row(
+                'Ending',
+                g.ended||'None yet'
+            )+
+
+            '<h3>Goals</h3>'+
+
+            muted(
+                'The Landlord · Own six rentals and hold '+
+                compact(500000*inflation())+
+                ' nails at current prices.'
+            )+
+
+            muted(
+                'True Nail Maker · Hold 5T nails at the Orbital Foundry.'
+            )+
+
+            '<h3>Workshop log</h3>'+
+
+            g.log.map(
+                m=>muted(m)
+            ).join('')+
+
+            (
+                g.log.length
+                    ?''
+                    :muted(
+                        'Make your first nails to get started.'
+                    )
+            );
+
+    // Settings
+
+    }else if(view==='settings'){
+        h=
+            '<h3>How to play</h3>'+
+
+            muted(
+                'Press Space or tap Make Nail. Buy Grip Tape at 12 nails, then get a Spring Tapper for automatic production. The Land Deed License unlocks your town.'
+            )+
+
+            row(
+                'Sound',
+                btn(
+                    'audio',
+                    g.muted?'Off':'On'
+                )
+            )+
+
+            muted(
+                saved
+                    ?'Progress saves automatically in this browser. Closing the game pauses production.'
+                    :'Browser storage unavailable. Your progress will be lost when you close the game.'
+            )+
+
+            actions(
+                btn(
+                    'reset',
+                    'Reset game',
+                    'danger'
+                )
+            );
+
+    // Reset confirmation
+
+    }else if(view==='reset'){
+        h=
+            muted(
+                'This erases your game progress in this browser.'
+            )+
+
+            actions(
+                btn('settings','Cancel')+
+                btn(
+                    'erase',
+                    'Erase progress',
+                    'danger'
+                )
+            );
+
+    // Endings
+
+    }else if(view==='ending'){
+        h=
+            '<h3>Ending unlocked!</h3>'+
+
+            muted(
+                g.ended==='True Nail Maker'
+                    ?'You forged enough nails to hold the universe together.'
+                    :'Your six rentals have earned you the title of Landlord.'
+            )+
+
+            actions(
+                btn(
+                    'close',
+                    'Continue in endless mode',
+                    'primary'
+                )
+            );
+
+    // Town
+
+    }else{
+        h=
+            '<small id="balances">'+
+            balances()+
+            '</small>';
+
+        if(hated()){
+            h+=muted(
+                'Prices are ×5. Fund public opinion campaigns through Budgets and Agency to recover karma.'
+            );
+        }
+
+        // Lots
+
+        if(view==='Lots'){
+            h+=lotHtml();
+        }
+
+        // Budgets
+
+        if(view==='Budgets'){
+            h+=
+                '<h3>Split new income</h3>'+
+
+                sliders(
+                    'split',
+                    [
+                        'Agency',
+                        'Robot factory',
+                        'Wallet'
+                    ]
+                )+
+
+                muted(
+                    g.stage<2
+                        ?'Build a Robot Factory to enable factory funding.'
+                        :'The factory uses its share to assemble robots.'
+                );
+
+            const t=owned().filter(
+                x=>tools.includes(x.type)
+            );
+
+            if(t.length){
+                h+=
+                    '<h3>Automation</h3>'+
+
+                    t.map(
+                        x=>row(
+                            x.name,
+                            btn(
+                                'tool-'+x.type,
+                                on(x.type)?'On':'Off'
+                            )
+                        )
+                    ).join('');
+            }
+        }
+
+        // Propaganda Agency
+
+        if(view==='Agency'){
+            h+=
+                '<h3>Propaganda Agency</h3>'+
+
+                row(
+                    'Karma',
+                    g.karma
+                )+
+
+                row(
+                    'Public pushback',
+                    floor(g.push)+'%'
+                )+
+
+                row(
+                    'Campaign funding',
+                    compact(g.progress)+
+                    ' / '+
+                    compact(campaignCost())
+                )+
+
+                row(
+                    'Advertising demand',
+                    compact(g.demand/100)+'%'
+                )+
+
+                row(
+                    'Paperclip pressure',
+                    g.rival+' / 60'
+                )+
+
+                muted(
+                    'Fund the agency in Budgets. Adjust the spending limit in nails per second, or set it to zero to save for research.'
+                )+
+
+                actions(
+                    amount('limit',g.limit)+
+                    btn('cap','Set limit')
+                )+
+
+                sliders(
+                    'mix',
+                    [
+                        'Public opinion',
+                        'Advertising',
+                        'Fight paperclips'
+                    ]
+                );
+        }
+
+        // Robot factory
+
+        if(view==='Robots'){
+            const r=robotStats();
+
+            h+=
+                '<h3>Robot Factory</h3>'+
+
+                row(
+                    'Working robots',
+                    whole(g.robots)
+                )+
+
+                row(
+                    'Assembly limit',
+                    compact(r.capacity)+'/s'
+                )+
+
+                row(
+                    'Cost per robot',
+                    compact(r.cost)+' nails'
+                )+
+
+                row(
+                    'Output per robot',
+                    compact(r.rate)+'/s'
+                )+
+
+                actions(
+                    btn(
+                        'pause',
+                        g.running
+                            ?'Pause assembly'
+                            :'Resume assembly'
+                    )
+                )+
+
+                muted(
+                    r.capacity
+                        ?'Set a factory share in Budgets. Robot research costs working robots.'
+                        :'Rebuild a Robot Factory to resume assembly.'
+                );
+        }
+    }
+
+    if(h!==content.innerHTML){
+        const old=panel.scrollTop;
+
+        content.innerHTML=h;
+
+        panel.scrollTop=old;
+    }
+
+    updateForecast();
+}
+
+// Account balances
+
+function balances(){
+    return 'Wallet '+
+        compact(g.wallet)+
+        ' · Karma '+
+        g.karma+
+        ' · Agency '+
+        compact(g.agency)+
+        (
+            g.stage>=2
+                ?' · Factory '+compact(g.factory)
+                :''
+        );
+}
+
+// Rent predictions
+
+function updateForecast(){
+    if($('rent')){
+        let f=forecast(
+            g.plots[sel],
+            +$('rent').value
+        );
+
+        $('forecast').textContent=
+            'Estimated occupancy '+
+            Math.round(f.occupancy*100)+
+            '% · Expected '+
+            compact(f.net)+
+            ' nails/s';
+    }
+}
+
+// Budget slider events
+
+content.oninput=e=>{
+    const d=e.target.dataset;
+
+    if(d.split){
+        let i=+d.idx;
+
+        let s=g[d.split];
+
+        s[i]=+e.target.value;
+
+        s[1-i]=min(
+            100-s[i],
+            s[1-i]
+        );
+
+        g[
+            d.split==='split'
+                ?'cursor'
+                :'offset'
+        ]=0;
+
+        content.querySelectorAll(
+            '[data-split]'
+        ).forEach(
+            x=>x.value=s[+x.dataset.idx]
+        );
+
+        [...s,100-s[0]-s[1]].forEach(
+            (n,j)=>
+                $('pct'+j).textContent=n+'%'
+        );
+
+    }else{
+        updateForecast();
+    }
+};
+
+// Window button events
+
+panel.addEventListener('click',e=>{
+    const k=e.target.closest(
+        '[data-act]'
+    )?.dataset.act;
+
+    if(!k)return;
+
+    if([
+        ...townViews(),
+        'reset',
+        'settings'
+    ].includes(k)){
+        return openView(k);
+    }
+
+    const p=g.plots[sel];
+
+    if(k==='close'){
+        return panel.close();
+    }
+
+    if(k==='audio'){
+        $('sound').click();
+    }
+
+    // Reset the game
+
+    if(k==='erase'){
+        g=newGame();
+
+        sel=0;
+
+        showOwned=false;
+
+        shopSignature='';
+
+        $('log').replaceChildren();
+
+        panel.close();
+
+        notice='Game reset';
+    }
+
+    // Select property
+
+    if(k.startsWith('lot-')){
+        sel=+k.slice(4);
+    }
+
+    // Toggle automatic tools
+
+    if(k.startsWith('tool-')){
+        const t=k.slice(5);
+
+        if(on(t)){
+            g.active=g.active.filter(
+                x=>x!==t
+            );
+        }else{
+            g.active.push(t);
+        }
+    }
+
+    // Pause robot manufacturing
+
+    if(k==='pause'){
+        g.running=!g.running;
+    }
+
+    // Set spending limits and rents
+
+    if(k==='cap'||k==='setRent'){
+        const el=$(
+            k==='cap'?'limit':'rent'
+        );
+
+        el.required=true;
+
+        if(!el.reportValidity()){
+            return;
+        }
+
+        if(k==='cap'){
+            g.limit=+el.value;
+        }else{
+            p.ask=+el.value;
+        }
+    }
+
+    // Construction
+
+    if(k.startsWith('build-')){
+        let stage=g.stage;
+
+        property(
+            p,
+            'build',
+            k.slice(6)
+        );
+
+        if(stage!==g.stage){
+            openView('Budgets');
+        }
+    }
+
+    // Property actions
+
+    if([
+        'level',
+        'clear',
+        'evict',
+        'purchase',
+        'collect'
+    ].includes(k)){
+
+        if(
+            ['clear','evict'].includes(k)&&
+            !confirm(
+                (
+                    k==='clear'
+                        ?'Demolish this property?'
+                        :'Evict this tenant?'
+                )+
+                ' Any uncollected rent will be lost.'
+            )
+        ){
+            return;
+        }
+
+        property(p,k);
+    }
+
+    save();
+
+    render();
+
+    if(panel.open){
+        dialogUpdate(true);
+    }
+});
+
+// Start the game
+
+logLine(
+    g.total
+        ?'Progress restored.'
+        :'This is a game about nothing more than making nails... or is it?'
+);
+
+for(const entry of [...g.log].reverse()){
+    logLine(entry);
+}
+
+render();
+
+save();
+
+// Update every second
+
+setInterval(()=>{
+    tick();
+
+    render();
+
+    save();
+},1000);
+
+// Save when leaving the page
+
+window.addEventListener('pagehide',save);
+
+document.addEventListener('visibilitychange',save);
+
+</script>
+</body>
+</html>
